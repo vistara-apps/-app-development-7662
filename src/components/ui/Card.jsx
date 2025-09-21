@@ -1,17 +1,14 @@
-import React from 'react';
+import React from 'react'
 
-const Card = ({ 
-  children, 
-  className = '',
-  ...props 
-}) => {
-  const baseClasses = 'bg-surface rounded-lg border border-gray-200 shadow-card';
-  
+const Card = ({ children, className = '', ...props }) => {
   return (
-    <div className={`${baseClasses} ${className}`} {...props}>
+    <div 
+      className={`bg-surface rounded-lg shadow-card border border-gray-100 ${className}`}
+      {...props}
+    >
       {children}
     </div>
-  );
-};
+  )
+}
 
-export default Card;
+export default Card

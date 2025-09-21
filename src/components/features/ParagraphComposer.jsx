@@ -1,191 +1,174 @@
-import React, { useState } from 'react';
-import { useEssay } from '../../contexts/EssayContext';
-import { useAuth } from '../../contexts/AuthContext';
-import { PenTool, Wand2, Copy, Save } from 'lucide-react';
-import Button from '../ui/Button';
-import Card from '../ui/Card';
-import Textarea from '../ui/Textarea';
+import React, { useState } from 'react'
+import { Wand2, Copy, RefreshCw } from 'lucide-react'
+import Button from '../ui/Button'
+import Card from '../ui/Card'
+import Textarea from '../ui/Textarea'
+import { generateParagraph } from '../../services/aiService'
 
-export default function ParagraphComposer() {
-  const { user } = useAuth();
-  const { currentEssay, updateEssay } = useEssay();
-  const [selectedPoint, setSelectedPoint] = useState('');
-  const [additionalPrompt, setAdditionalPrompt] = useState('');
-  const [generatedParagraph, setGeneratedParagraph] = useState('');
-  const [generating, setGenerating] = useState(false);
+const ParagraphComposer = ({ essay, onUpdateEssay }) => {
+  const [selectedSection, setSelectedSection] = useState(null)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [generatedParagraph, setGeneratedParagraph] = useState('')
+  const [content, setContent] = useState(essay.content || [])
 
-  const outlinePoints = currentEssay.outlineStructure 
-    ? Object.entries(currentEssay.outlineStructure).flatMap(([section, data]) =>
-        data.points.map(point => ({ section, point }))
-      )
-    : [];
-
-  const generateParagraph = async () => {
-    if (!selectedPoint) return;
+  const handleGenerateParagraph = async (section) => {
+    setIsGenerating(true)
+    setSelectedSection(section)
     
-    setGenerating(true);
+    try {
+      const paragraph = await generateParagraph(section.title, section.description, essay.topic)
+      setGeneratedParagraph(paragraph)
+    } catch (error) {
+      console.error('Error generating paragraph:', error)
+      alert('Failed to generate paragraph. Please try again.')
+    }
+    setIsGenerating(false)
+  }
+
+  const acceptParagraph = () => {
+    const updatedContent = [...content]
+    const existingIndex = updatedContent.findIndex(c => c.sectionId === selectedSection.id)
     
-    // Simulate AI paragraph generation
-    setTimeout(() => {
-      const mockParagraph = `This is a well-structured paragraph about "${selectedPoint}". The AI has crafted compelling content that supports your essay's main argument. This paragraph includes relevant examples, clear explanations, and smooth transitions that will enhance the overall flow of your essay. The content is tailored to your specific topic and maintains an appropriate academic tone throughout.
-
-${additionalPrompt ? `Additionally, as requested: ${additionalPrompt}` : ''}
-
-This generated content serves as a strong foundation that you can further customize and refine to match your personal writing style and specific requirements.`;
-      
-      setGeneratedParagraph(mockParagraph);
-      setGenerating(false);
-    }, 2000);
-  };
-
-  const saveParagraph = () => {
-    if (!generatedParagraph || !selectedPoint) return;
+    if (existingIndex >= 0) {
+      updatedContent[existingIndex].text = generatedParagraph
+    } else {
+      updatedContent.push({
+        id: Date.now().toString(),
+        sectionId: selectedSection.id,
+        text: generatedParagraph
+      })
+    }
     
-    const updatedDraftContent = {
-      ...currentEssay.draftContent,
-      [selectedPoint]: generatedParagraph
-    };
+    setContent(updatedContent)
+    onUpdateEssay({ content: updatedContent })
+    setGeneratedParagraph('')
+    setSelectedSection(null)
+  }
+
+  const updateParagraphContent = (sectionId, text) => {
+    const updatedContent = [...content]
+    const existingIndex = updatedContent.findIndex(c => c.sectionId === sectionId)
     
-    updateEssay(currentEssay.essayId, { draftContent: updatedDraftContent });
-    alert('Paragraph saved to draft!');
-  };
+    if (existingIndex >= 0) {
+      updatedContent[existingIndex].text = text
+    } else {
+      updatedContent.push({
+        id: Date.now().toString(),
+        sectionId,
+        text
+      })
+    }
+    
+    setContent(updatedContent)
+    onUpdateEssay({ content: updatedContent })
+  }
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedParagraph);
-    alert('Paragraph copied to clipboard!');
-  };
+  const getSectionContent = (sectionId) => {
+    const sectionContent = content.find(c => c.sectionId === sectionId)
+    return sectionContent?.text || ''
+  }
 
-  const canGenerate = user?.subscriptionTier !== 'free';
+  if (!essay.outline || essay.outline.length === 0) {
+    return (
+      <Card className="p-8 text-center">
+        <h3 className="text-lg font-medium text-text-primary mb-2">No Outline Available</h3>
+        <p className="text-text-secondary mb-4">
+          Please create an outline first before composing paragraphs
+        </p>
+        <Button onClick={() => {}}>Go to Outline</Button>
+      </Card>
+    )
+  }
 
   return (
     <div className="space-y-6">
-      {/* Generator Section */}
-      <Card>
-        <div className="p-6">
-          <div className="flex items-center space-x-3 mb-4">
-            <PenTool className="w-6 h-6 text-primary" />
-            <h2 className="text-xl font-semibold text-text-primary">Paragraph Composer</h2>
-          </div>
-          
-          <p className="text-text-secondary mb-6">
-            Select an outline point and generate a well-structured paragraph with AI assistance.
-          </p>
-
-          {!canGenerate && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-6">
-              <p className="text-yellow-800 text-sm">
-                Paragraph composition is available for Basic and Pro subscribers. 
-                <button className="text-primary underline ml-1">Upgrade now</button>
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-4">
-            {/* Outline Point Selection */}
-            <div>
-              <label className="block text-sm font-medium text-text-primary mb-2">
-                Select Outline Point
-              </label>
-              {outlinePoints.length > 0 ? (
-                <select
-                  value={selectedPoint}
-                  onChange={(e) => setSelectedPoint(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  disabled={!canGenerate}
-                >
-                  <option value="">Choose a point from your outline...</option>
-                  {outlinePoints.map((item, index) => (
-                    <option key={index} value={item.point}>
-                      {item.section}: {item.point}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <p className="text-text-secondary italic">
-                  Generate an outline first to see available points.
-                </p>
-              )}
-            </div>
-
-            {/* Additional Prompt */}
-            <div>
-              <label className="block text-sm font-medium text-text-primary mb-2">
-                Additional Instructions (Optional)
-              </label>
-              <Textarea
-                value={additionalPrompt}
-                onChange={(e) => setAdditionalPrompt(e.target.value)}
-                placeholder="Add specific requirements, tone, or examples you'd like included..."
-                rows={3}
-                disabled={!canGenerate}
-              />
-            </div>
-
-            {/* Generate Button */}
-            <Button
-              onClick={generateParagraph}
-              disabled={!selectedPoint || generating || !canGenerate}
-              className="w-full sm:w-auto"
-            >
-              <Wand2 className="w-4 h-4 mr-2" />
-              {generating ? 'Generating...' : 'Generate Paragraph'}
-            </Button>
-          </div>
-        </div>
+      <Card className="p-6">
+        <h3 className="text-xl font-semibold text-text-primary mb-2">Paragraph Composer</h3>
+        <p className="text-text-secondary">
+          Generate AI-powered paragraphs for each section of your outline
+        </p>
       </Card>
 
-      {/* Generated Paragraph */}
+      {/* Generated Paragraph Modal */}
       {generatedParagraph && (
-        <Card>
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-text-primary">Generated Paragraph</h3>
-              <div className="flex items-center space-x-2">
-                <Button variant="outline" size="sm" onClick={copyToClipboard}>
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy
-                </Button>
-                <Button size="sm" onClick={saveParagraph}>
-                  <Save className="w-4 h-4 mr-2" />
-                  Save to Draft
-                </Button>
-              </div>
+        <Card className="p-6 border-accent/20 bg-accent/5">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="font-medium text-text-primary">Generated Paragraph</h4>
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="secondary" 
+                size="sm"
+                onClick={() => handleGenerateParagraph(selectedSection)}
+                disabled={isGenerating}
+              >
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+              <Button 
+                variant="secondary" 
+                size="sm"
+                onClick={() => navigator.clipboard.writeText(generatedParagraph)}
+              >
+                <Copy className="w-4 h-4" />
+              </Button>
             </div>
-            
-            <div className="bg-gray-50 rounded-lg p-4">
-              <p className="text-text-primary leading-relaxed whitespace-pre-line">
-                {generatedParagraph}
-              </p>
-            </div>
-            
-            <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-              <p className="text-blue-800 text-sm">
-                <strong>Tip:</strong> Review and edit this generated content to match your personal writing style 
-                and ensure it flows well with the rest of your essay.
-              </p>
-            </div>
+          </div>
+          
+          <div className="bg-white p-4 rounded-md border mb-4">
+            <p className="text-text-primary leading-relaxed">{generatedParagraph}</p>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <Button onClick={acceptParagraph}>Accept & Add to Essay</Button>
+            <Button 
+              variant="secondary" 
+              onClick={() => {
+                setGeneratedParagraph('')
+                setSelectedSection(null)
+              }}
+            >
+              Cancel
+            </Button>
           </div>
         </Card>
       )}
 
-      {/* Saved Paragraphs */}
-      {currentEssay.draftContent && Object.keys(currentEssay.draftContent).length > 0 && (
-        <Card>
-          <div className="p-6">
-            <h3 className="text-lg font-semibold text-text-primary mb-4">Draft Paragraphs</h3>
-            <div className="space-y-4">
-              {Object.entries(currentEssay.draftContent).map(([point, content]) => (
-                <div key={point} className="border-l-4 border-primary pl-4">
-                  <h4 className="font-medium text-text-primary mb-2">{point}</h4>
-                  <p className="text-text-secondary text-sm leading-relaxed">
-                    {content.substring(0, 200)}...
-                  </p>
+      {/* Outline Sections */}
+      <div className="space-y-4">
+        {essay.outline.map((section, index) => (
+          <Card key={section.id} className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <span className="w-8 h-8 bg-accent/10 text-accent rounded-full flex items-center justify-center text-sm font-medium">
+                  {index + 1}
+                </span>
+                <div>
+                  <h4 className="font-medium text-text-primary">{section.title}</h4>
+                  <p className="text-sm text-text-secondary">{section.description}</p>
                 </div>
-              ))}
+              </div>
+              
+              <Button
+                onClick={() => handleGenerateParagraph(section)}
+                disabled={isGenerating}
+                className="flex items-center space-x-2"
+              >
+                <Wand2 className="w-4 h-4" />
+                <span>{isGenerating && selectedSection?.id === section.id ? 'Generating...' : 'Generate'}</span>
+              </Button>
             </div>
-          </div>
-        </Card>
-      )}
+            
+            <Textarea
+              value={getSectionContent(section.id)}
+              onChange={(e) => updateParagraphContent(section.id, e.target.value)}
+              placeholder="Write your paragraph here or use AI generation..."
+              rows={6}
+              className="w-full"
+            />
+          </Card>
+        ))}
+      </div>
     </div>
-  );
+  )
 }
+
+export default ParagraphComposer

@@ -2,26 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg: hsl(210 40% 97.7%);
-  --accent: hsl(254 94.9% 58.8%);
-  --primary: hsl(220 89.8% 51.2%);
-  --surface: hsl(210 40% 99.4%);
-  --text-primary: hsl(220 89.8% 17.2%);
-  --text-secondary: hsl(220 89.8% 47.2%);
+@layer base {
+  :root {
+    --bg: 210 40% 97.7%;
+    --accent: 254 94.9% 58.8%;
+    --primary: 220 89.8% 51.2%;
+    --surface: 210 40% 99.4%;
+    --text-primary: 220 89.8% 17.2%;
+    --text-secondary: 220 89.8% 47.2%;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    background-color: hsl(var(--bg));
+    color: hsl(var(--text-primary));
+  }
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: var(--bg);
-  color: var(--text-primary);
-}
-
-* {
-  box-sizing: border-box;
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary/90 transition-colors duration-150;
+  }
+  
+  .btn-secondary {
+    @apply bg-surface text-text-primary border border-gray-200 hover:bg-gray-50 transition-colors duration-150;
+  }
+  
+  .card {
+    @apply bg-surface rounded-lg shadow-card border border-gray-100;
+  }
 }

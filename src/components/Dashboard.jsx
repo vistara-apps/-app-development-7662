@@ -1,196 +1,135 @@
-import React, { useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { useEssay } from '../contexts/EssayContext';
-import { Plus, FileText, Clock, Zap } from 'lucide-react';
-import Button from './ui/Button';
-import Card from './ui/Card';
-import EssayEditor from './EssayEditor';
-import CreateEssayModal from './CreateEssayModal';
-import SubscriptionBanner from './SubscriptionBanner';
+import React from 'react'
+import { Plus, FileText, Clock, MoreVertical } from 'lucide-react'
+import { useEssays } from '../context/EssayContext'
+import Button from './ui/Button'
+import Card from './ui/Card'
 
-export default function Dashboard() {
-  const { user } = useAuth();
-  const { essays, currentEssay, setCurrentEssay } = useEssay();
-  const [showCreateModal, setShowCreateModal] = useState(false);
+const Dashboard = ({ onNewEssay, onEditEssay }) => {
+  const { essays, deleteEssay } = useEssays()
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
       month: 'short',
-      day: 'numeric'
-    });
-  };
-
-  const getEssayProgress = (essay) => {
-    let progress = 0;
-    if (essay.outlineStructure) progress += 33;
-    if (essay.draftContent && Object.keys(essay.draftContent).length > 0) progress += 33;
-    if (essay.finalContent) progress += 34;
-    return progress;
-  };
-
-  if (currentEssay) {
-    return <EssayEditor />;
+      day: 'numeric',
+      year: 'numeric'
+    })
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Subscription Banner */}
-      {user?.subscriptionTier === 'free' && <SubscriptionBanner />}
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-text-primary">Your Essays</h1>
-          <p className="text-text-secondary mt-1">
-            Create, edit, and improve your essays with AI assistance
-          </p>
-        </div>
-        <Button
-          onClick={() => setShowCreateModal(true)}
-          className="mt-4 sm:mt-0"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          New Essay
+    <div className="animate-fade-in">
+      {/* Welcome Section */}
+      <div className="mb-8">
+        <h2 className="text-4xl font-bold text-text-primary mb-4">
+          Welcome to EssayCrafter AI
+        </h2>
+        <p className="text-lg text-text-secondary leading-7 max-w-3xl">
+          Transform your ideas into exceptional essays with AI assistance. Generate outlines, 
+          draft paragraphs, check grammar, and ensure originality—all in one place.
+        </p>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="mb-8 flex flex-col sm:flex-row gap-4">
+        <Button onClick={onNewEssay} className="flex items-center space-x-2">
+          <Plus className="w-5 h-5" />
+          <span>New Essay</span>
+        </Button>
+        <Button variant="secondary" className="flex items-center space-x-2">
+          <FileText className="w-5 h-5" />
+          <span>Import Document</span>
         </Button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <div className="p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <FileText className="h-8 w-8 text-primary" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-text-secondary truncate">
-                    Total Essays
-                  </dt>
-                  <dd className="text-lg font-medium text-text-primary">
-                    {essays.length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Clock className="h-8 w-8 text-accent" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-text-secondary truncate">
-                    In Progress
-                  </dt>
-                  <dd className="text-lg font-medium text-text-primary">
-                    {essays.filter(essay => getEssayProgress(essay) < 100).length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Zap className="h-8 w-8 text-green-500" />
-              </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-text-secondary truncate">
-                    Completed
-                  </dt>
-                  <dd className="text-lg font-medium text-text-primary">
-                    {essays.filter(essay => getEssayProgress(essay) === 100).length}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Essays Grid */}
-      {essays.length === 0 ? (
-        <Card>
-          <div className="p-12 text-center">
-            <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium text-text-primary mb-2">No essays yet</h3>
+      {/* Recent Essays */}
+      <div className="mb-8">
+        <h3 className="text-2xl font-semibold text-text-primary mb-6">Recent Essays</h3>
+        
+        {essays.length === 0 ? (
+          <Card className="p-8 text-center">
+            <FileText className="w-12 h-12 text-text-secondary mx-auto mb-4" />
+            <h4 className="text-lg font-medium text-text-primary mb-2">No essays yet</h4>
             <p className="text-text-secondary mb-6">
-              Get started by creating your first essay with AI assistance
+              Start your first essay to see it appear here
             </p>
-            <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Your First Essay
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {essays.map((essay) => {
-            const progress = getEssayProgress(essay);
-            return (
-              <Card
-                key={essay.essayId}
-                className="cursor-pointer hover:shadow-lg transition-shadow duration-200"
-                onClick={() => setCurrentEssay(essay)}
-              >
-                <div className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-text-primary truncate">
-                        {essay.title}
-                      </h3>
-                      <p className="text-text-secondary text-sm mt-1 line-clamp-2">
-                        {essay.topic}
-                      </p>
-                    </div>
+            <Button onClick={onNewEssay}>Create Your First Essay</Button>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {essays.map((essay) => (
+              <Card key={essay.id} className="p-6 hover:shadow-lg transition-shadow cursor-pointer group">
+                <div className="flex items-start justify-between mb-4">
+                  <h4 className="text-lg font-medium text-text-primary group-hover:text-primary transition-colors line-clamp-2">
+                    {essay.title || 'Untitled Essay'}
+                  </h4>
+                  <button className="p-1 opacity-0 group-hover:opacity-100 transition-opacity rounded-md hover:bg-gray-100">
+                    <MoreVertical className="w-4 h-4 text-text-secondary" />
+                  </button>
+                </div>
+                
+                <p className="text-text-secondary text-sm mb-4 line-clamp-3">
+                  {essay.topic || 'No topic specified'}
+                </p>
+                
+                <div className="flex items-center justify-between text-xs text-text-secondary">
+                  <div className="flex items-center space-x-1">
+                    <Clock className="w-3 h-3" />
+                    <span>{formatDate(essay.updatedAt || essay.createdAt)}</span>
                   </div>
-                  
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between text-sm text-text-secondary mb-2">
-                      <span>Progress</span>
-                      <span>{progress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-primary h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="mt-4 flex items-center justify-between text-sm text-text-secondary">
-                    <span>Created {formatDate(essay.createdAt)}</span>
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      progress === 100 
-                        ? 'bg-green-100 text-green-800' 
-                        : progress > 0 
-                        ? 'bg-yellow-100 text-yellow-800' 
-                        : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {progress === 100 ? 'Complete' : progress > 0 ? 'In Progress' : 'Draft'}
-                    </span>
-                  </div>
+                  <span>{essay.outline?.length || 0} sections</span>
+                </div>
+                
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <Button 
+                    variant="secondary" 
+                    size="sm" 
+                    onClick={() => onEditEssay(essay)}
+                    className="w-full"
+                  >
+                    Continue Writing
+                  </Button>
                 </div>
               </Card>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
-      {/* Create Essay Modal */}
-      {showCreateModal && (
-        <CreateEssayModal onClose={() => setShowCreateModal(false)} />
-      )}
+      {/* Features Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="p-6 text-center">
+          <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+            <FileText className="w-6 h-6 text-accent" />
+          </div>
+          <h4 className="font-medium text-text-primary mb-2">AI Outline Generator</h4>
+          <p className="text-sm text-text-secondary">Generate structured outlines for any topic</p>
+        </Card>
+        
+        <Card className="p-6 text-center">
+          <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+            <PenTool className="w-6 h-6 text-primary" />
+          </div>
+          <h4 className="font-medium text-text-primary mb-2">Paragraph Composer</h4>
+          <p className="text-sm text-text-secondary">AI-powered paragraph generation</p>
+        </Card>
+        
+        <Card className="p-6 text-center">
+          <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-6 h-6 text-green-600" />
+          </div>
+          <h4 className="font-medium text-text-primary mb-2">Grammar Checker</h4>
+          <p className="text-sm text-text-secondary">Advanced grammar and style analysis</p>
+        </Card>
+        
+        <Card className="p-6 text-center">
+          <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+            <Shield className="w-6 h-6 text-orange-600" />
+          </div>
+          <h4 className="font-medium text-text-primary mb-2">Plagiarism Detection</h4>
+          <p className="text-sm text-text-secondary">Ensure originality and proper citations</p>
+        </Card>
+      </div>
     </div>
-  );
+  )
 }
+
+export default Dashboard
